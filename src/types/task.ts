@@ -7,10 +7,16 @@ export interface Task {
   completed: boolean
   priority: Priority
   category: string
+  // Client-owned metadata: хто створив завдання. Для завдань із DummyJSON це userId із API,
+  // для створених у застосунку - ім'я користувача, який виконав вхід
+  createdBy: string
+  // Client-owned metadata: DummyJSON не надає дату створення. Для завдань, створених у цьому
+  // застосунку, це ISO-дата, для завдань із сервера - null (дата невідома)
+  createdAt: string | null
 }
 
-// Дані,  які користувач вводить у формі: id і completed додає застосунок
-export type NewTask = Omit<Task, 'id' | 'completed'>
+// Дані, які користувач вводить у формі: решту (id, completed, createdBy, createdAt) додає застосунок
+export type NewTask = Omit<Task, 'id' | 'completed' | 'createdBy' | 'createdAt'>
 
 export type TaskFilter = 'all' | 'completed' | 'active'
 
@@ -30,3 +36,5 @@ export interface TaskListParams {
   query?: string
   signal?: AbortSignal
 }
+
+export type PriorityFilter = Priority | 'all'

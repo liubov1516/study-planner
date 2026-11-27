@@ -13,5 +13,7 @@ export function toTask(todo: ApiTodo): Task {
     completed: todo.completed,
     priority: 'medium',
     category: 'General',
+    createdBy: `User #${todo.userId}`,
+    createdAt: null,
   }
 }

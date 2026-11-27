@@ -3,6 +3,7 @@ import { isAbortError } from '../api/httpClient'
 import { taskRepository } from '../repositories/taskRepository'
 import type { NewTask, Task, TaskChanges } from '../types/task'
 import { getErrorMessage } from '../utils/errors'
+import { useAuth } from './useAuth'
 import { useToast } from './useToast'
 
 export const PAGE_SIZE = 10
@@ -10,7 +11,7 @@ export const PAGE_SIZE = 10
 export type ListStatus = 'loading' | 'success' | 'error'
 
 interface LoadedList {
-    // Для  яких параметрів (сторінка, пошук) отримано ці дані
+  // Для яких параметрів (сторінка, пошук) отримано ці дані
   key: string
   tasks: Task[]
   total: number
@@ -29,6 +30,7 @@ export function useTasks(page: number, query: string) {
   const [reloadToken, setReloadToken] = useState(0)
   const [busyIds, setBusyIds] = useState<number[]>([])
   const { showToast } = useToast()
+  const { user } = useAuth()
   const key = makeKey(page, query, reloadToken)
 
   useEffect(() => {
@@ -56,20 +58,15 @@ export function useTasks(page: number, query: string) {
     setReloadToken((token) => token + 1)
   }, [])
 
-  // Mutation: POST через repository. Після успіху список оновлюється без перезавантаження сторінки
+  // Mutation: POST через repository. Помилку отримує TaskFormDialog і показує її у формі.
+  // Після успіху список оновлюється без перезавантаження сторінки
   const create = useCallback(
-    async (data: NewTask): Promise<boolean> => {
-      try {
-        const task = await taskRepository.create(data)
-        showToast('success', `Завдання "${task.title}" створено.`)
-        reload()
-        return true
-      } catch (error) {
-        showToast('error', `Не вдалося створити завдання. ${getErrorMessage(error)}`)
-        return false
-      }
+    async (data: NewTask): Promise<void> => {
+      const task = await taskRepository.create(data, user?.username ?? 'Student')
+      showToast('success', `Завдання "${task.title}" створено.`)
+      reload()
     },
-    [reload, showToast],
+    [reload, showToast, user],
   )
 
   // Mutation: PATCH через repository. Оновлений елемент підставляється в поточний список

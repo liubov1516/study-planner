@@ -1,4 +1,4 @@
-import { httpClient, HttpError } from '../api/httpClient'
+import { assertAuthenticated, httpClient, HttpError } from '../api/httpClient'
 import type { ApiTodo, TodosResponse } from '../types/api'
 import type { NewTask, Task, TaskChanges, TaskListParams, TaskPage } from '../types/task'
 import { DEFAULT_USER_ID, toTask } from './taskMapper'
@@ -28,7 +28,7 @@ function matchesQuery(task: Task, query: string): boolean {
 async function getAll({ limit, skip, query = '', signal }: TaskListParams): Promise<TaskPage> {
   const params = `limit=${limit}&skip=${skip}`
   const path = query ? `/todos/search?q=${encodeURIComponent(query)}&${params}` : `/todos?${params}`
-  const data = await httpClient.get<TodosResponse>(path, signal)
+  const data = await httpClient.get<TodosResponse>(path, { signal })
 
   const fromServer = data.todos
     .filter((todo) => !deletedIds.has(todo.id))
@@ -51,24 +51,35 @@ async function getById(id: number, signal?: AbortSignal): Promise<Task> {
   if (deletedIds.has(id)) {
     throw new HttpError(404, 'Завдання видалено.')
   }
-  const todo = await httpClient.get<ApiTodo>(`/todos/${id}`, signal)
+  const todo = await httpClient.get<ApiTodo>(`/todos/${id}`, { signal })
   return applyChanges(toTask(todo))
 }
 
-async function create(data: NewTask): Promise<Task> {
-  const response = await httpClient.post<ApiTodo>('/todos/add', {
-    todo: data.title,
-    completed: false,
-    userId: DEFAULT_USER_ID,
-  })
+async function create(data: NewTask, createdBy: string): Promise<Task> {
+  // Створення, зміна і видалення доступні лише авторизованому користувачу
+  assertAuthenticated()
+  const response = await httpClient.post<ApiTodo>(
+    '/todos/add',
+    { todo: data.title, completed: false, userId: DEFAULT_USER_ID },
+    { auth: true },
+  )
   // DummyJSON завжди повертає однаковий id, а ключі в списку мають бути унікальними
   lastLocalId = Math.max(response.id, lastLocalId + 1)
-  const task: Task = { ...data, id: lastLocalId, title: response.todo, completed: false }
+  const task: Task = {
+    ...data,
+    id: lastLocalId,
+    title: response.todo,
+    completed: false,
+    // Client-owned metadata: сервер ці поля не зберігає
+    createdBy,
+    createdAt: new Date().toISOString(),
+  }
   createdTasks.unshift(task)
   return task
 }
 
 async function update(id: number, changes: TaskChanges): Promise<Task> {
+  assertAuthenticated()
   // Завдання, створене локально, на сервері не існує (PATCH повернув би 404)
   const local = createdTasks.find((task) => task.id === id)
   if (local) {
@@ -78,10 +89,14 @@ async function update(id: number, changes: TaskChanges): Promise<Task> {
   }
 
   // На сервер надсилаються лише поля, які він підтримує
-  const response = await httpClient.patch<ApiTodo>(`/todos/${id}`, {
-    ...(changes.title !== undefined && { todo: changes.title }),
-    ...(changes.completed !== undefined && { completed: changes.completed }),
-  })
+  const response = await httpClient.patch<ApiTodo>(
+    `/todos/${id}`,
+    {
+      ...(changes.title !== undefined && { todo: changes.title }),
+      ...(changes.completed !== undefined && { completed: changes.completed }),
+    },
+    { auth: true },
+  )
   // Сервер нічого не зберігає, тому за основу беремо раніше запам'ятовану версію
   const base = changedTasks.get(id) ?? toTask(response)
   const updated: Task = { ...base, ...changes, id }
@@ -90,6 +105,7 @@ async function update(id: number, changes: TaskChanges): Promise<Task> {
 }
 
 async function remove(id: number): Promise<void> {
+  assertAuthenticated()
   if (isCreatedLocally(id)) {
     createdTasks.splice(
       createdTasks.findIndex((task) => task.id === id),
@@ -97,7 +113,7 @@ async function remove(id: number): Promise<void> {
     )
     return
   }
-  await httpClient.delete<ApiTodo>(`/todos/${id}`)
+  await httpClient.delete<ApiTodo>(`/todos/${id}`, { auth: true })
   deletedIds.add(id)
   changedTasks.delete(id)
 }

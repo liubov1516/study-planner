@@ -1,0 +1,57 @@
+@use '../styles/variables' as *;
+
+.task-details-page {
+  padding: 1.25rem;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  box-shadow: $shadow;
+
+  &__header {
+    margin-bottom: 1rem;
+  }
+
+  &__back {
+    color: $color-primary;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__title {
+    margin: 0.5rem 0 0;
+    font-size: 1.4rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  &__button {
+    padding: 0.45rem 1.2rem;
+    background: #fff;
+    border: 1px solid $color-primary;
+    border-radius: 8px;
+    color: $color-primary;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba($color-primary, 0.08);
+    }
+
+    &--danger {
+      border-color: $color-danger;
+      color: $color-danger;
+
+      &:hover {
+        background: rgba($color-danger, 0.08);
+      }
+    }
+  }
+}

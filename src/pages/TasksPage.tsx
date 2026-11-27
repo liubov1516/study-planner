@@ -1,91 +1,78 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Pagination from '../components/Pagination'
 import StatusMessage from '../components/StatusMessage'
-import TaskDetails from '../components/TaskDetails'
 import TaskFilters from '../components/TaskFilters'
-import TaskForm from '../components/TaskForm'
+import TaskFormDialog from '../components/TaskFormDialog'
 import TaskList from '../components/TaskList'
 import TaskSearch from '../components/TaskSearch'
 import TaskStats from '../components/TaskStats'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { useLocalStorage } from '../hooks/useLocalStorage'
+import { useRequireAuth } from '../hooks/useRequireAuth'
+import { useTaskListParams } from '../hooks/useTaskListParams'
 import { PAGE_SIZE, useTasks } from '../hooks/useTasks'
-import type { NewTask, Task, TaskFilter } from '../types/task'
-import { isTaskFilter } from '../utils/guards'
+import { toNewTask } from '../schemas/taskSchema'
+import type { TaskFormData } from '../schemas/taskSchema'
+import type { Task, TaskFilter } from '../types/task'
 import './TasksPage.scss'
 
-const FILTER_STORAGE_KEY = 'study-planner:filter'
 const SEARCH_DELAY_MS = 400
 
 function TasksPage() {
-  // Client/ UI state: поточна сторінка і фільтр (фільтр запам'ятовується між сеансами)
-  const [page, setPage] = useState(1)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [editingId, setEditingId] = useState<number | null>(null)
+  // Сторінка і фільтри живуть в URL (query params), а не в окремому state
+  const { page, status: statusFilter, priority, setPage, setStatus, setPriority } =
+    useTaskListParams()
+  const navigate = useNavigate()
+  const requireAuth = useRequireAuth()
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [search, setSearch] = useState('')
   // На сервер йде значення із затримкою (debounce), а не кожна літера
   const query = useDebouncedValue(search.trim(), SEARCH_DELAY_MS)
-  const [filter, setFilter] = useLocalStorage<TaskFilter>(FILTER_STORAGE_KEY, 'all', isTaskFilter)
 
   // Server state: дані з API
-  const { status, tasks, total, error, reload, busyIds, create, update, toggle, remove } =
-    useTasks(page, query)
-
-  // Редаговане завдання шукаємо у списку, а не копіюємо в окремий state
-  const editingTask = tasks.find((task) => task.id === editingId) ?? null
+  const { status, tasks, total, error, reload, busyIds, create, toggle, remove } = useTasks(
+    page,
+    query,
+  )
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   useDocumentTitle(`Study Planner — сторінка ${page}`)
 
   // Derived state: усе обчислюється під час рендеру з tasks
-  const completedCount = tasks.filter((task) => task.completed).length
+  const priorityTasks = tasks.filter((task) => priority === 'all' || task.priority === priority)
+  const completedCount = priorityTasks.filter((task) => task.completed).length
   const counts: Record<TaskFilter, number> = {
-    all: tasks.length,
+    all: priorityTasks.length,
     completed: completedCount,
-    active: tasks.length - completedCount,
+    active: priorityTasks.length - completedCount,
   }
-  const visibleTasks = tasks.filter((task) => {
-    if (filter === 'completed') {
+  const visibleTasks = priorityTasks.filter((task) => {
+    if (statusFilter === 'completed') {
       return task.completed
     }
-    if (filter === 'active') {
+    if (statusFilter === 'active') {
       return !task.completed
     }
     return true
   })
 
-  // Одна форма для створення і редагування
-  async function handleSubmit(data: NewTask): Promise<boolean> {
-    if (editingTask) {
-      const ok = await update(editingTask.id, data, `Завдання "${data.title}" оновлено.`)
-      if (ok) {
-        setEditingId(null)
-      }
-      return ok
-    }
-    const ok = await create(data)
-    if (ok) {
-      // Нове завдання показується на початку першої сторінки без пошуку
-      setPage(1)
-      setSearch('')
-    }
-    return ok
+  // Create: TaskFormDialog викликає цю функцію, а при помилці лишається відкритим
+  async function handleCreate(data: TaskFormData): Promise<void> {
+    await create(toNewTask(data))
+    setIsCreateOpen(false)
+    // Нове завдання показується на початку першої сторінки без пошуку
+    setPage(1)
+    setSearch('')
   }
 
   function handleSearchChange(value: string) {
     setSearch(value)
     // Новий пошук завжди починається з першої сторінки
     setPage(1)
-  }
-
-  function handleEdit(task: Task) {
-    setEditingId(task.id)
-    // Форма знаходиться вгорі сторінки
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function handleConfirmDelete() {
@@ -96,9 +83,6 @@ function TasksPage() {
     const ok = await remove(taskToDelete)
     setIsDeleting(false)
     if (ok) {
-      if (editingId === taskToDelete.id) {
-        setEditingId(null)
-      }
       // Якщо видалено останнє завдання на сторінці, повертаємось на попередню
       if (tasks.length === 1 && page > 1) {
         setPage(page - 1)
@@ -137,32 +121,44 @@ function TasksPage() {
       <TaskList
         tasks={visibleTasks}
         busyIds={busyIds}
-        onOpen={(task) => setSelectedId(task.id)}
-        onToggle={toggle}
-        onEdit={handleEdit}
-        onDelete={setTaskToDelete}
+        onOpen={(task) => navigate(`/tasks/${task.id}`)}
+        onToggle={(task) => requireAuth(() => void toggle(task))}
+        onDelete={(task) => requireAuth(() => setTaskToDelete(task))}
       />
     )
   }
 
   return (
     <section className="tasks-page">
-      {/* key: для іншого завдання деталі завантажуються з нуля */}
-      {selectedId !== null && (
-        <TaskDetails key={selectedId} taskId={selectedId} onClose={() => setSelectedId(null)} />
-      )}
-      {/* key: при переході між створенням і редагуванням форма починає з нуля */}
-      <TaskForm
-        key={editingTask?.id ?? 'new'}
-        editingTask={editingTask}
-        onSubmit={handleSubmit}
-        onCancel={() => setEditingId(null)}
-      />
+      <div className="tasks-page__header">
+        <h2 className="tasks-page__title">Завдання</h2>
+        <button
+          className="tasks-page__add"
+          type="button"
+          aria-label="Додати завдання"
+          title="Додати завдання"
+          onClick={() => requireAuth(() => setIsCreateOpen(true))}
+        >
+          +
+        </button>
+      </div>
       <TaskStats total={total} tasks={tasks} />
       <TaskSearch value={search} onChange={handleSearchChange} />
-      <TaskFilters filter={filter} counts={counts} onFilterChange={setFilter} />
+      <TaskFilters
+        status={statusFilter}
+        priority={priority}
+        counts={counts}
+        onStatusChange={setStatus}
+        onPriorityChange={setPriority}
+      />
       <div className="tasks-page__list">{renderList()}</div>
       <Pagination page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
+      <TaskFormDialog
+        open={isCreateOpen}
+        mode="create"
+        onClose={() => setIsCreateOpen(false)}
+        onSubmit={handleCreate}
+      />
       {taskToDelete && (
         <ConfirmDialog
           title="Видалення завдання"
