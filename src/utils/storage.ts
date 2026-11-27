@@ -30,3 +30,11 @@ export function writeStorage(key: string, value: unknown): boolean {
     return false
   }
 }
+
+export function removeStorage(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // localStorage недоступний: нічого видаляти
+  }
+}

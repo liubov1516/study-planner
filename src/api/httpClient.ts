@@ -1,4 +1,4 @@
- // Єдине місце, яке знає про fetch, базову адресу та обробку HTTP-статусів.
+// Єдине місце, яке знає про fetch, базову адресу та обробку HTTP-статусів.
 // Компоненти й hooks цього модуля напряму не використовують: вони працюють через repository.
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -8,6 +8,18 @@ interface RequestOptions {
   body?: unknown
   // Сигнал AbortController: дозволяє скасувати запит, який ще виконується
   signal?: AbortSignal
+  // Запит потребує авторизації: додається заголовок Authorization: Bearer <token>
+  auth?: boolean
+}
+
+type ExtraOptions = Pick<RequestOptions, 'signal' | 'auth'>
+
+// Токен не зберігається в цьому модулі: його постачає функція, яку задає застосунок (див. main.tsx).
+// Так логіка заголовка Authorization зосереджена в одному місці
+let accessTokenProvider: () => string | null = () => null
+
+export function setAccessTokenProvider(provider: () => string | null): void {
+  accessTokenProvider = provider
 }
 
 // Помилка відповіді сервера (статус не 2xx). Вищий рівень може показати її користувачу
@@ -19,6 +31,23 @@ export class HttpError extends Error {
     this.name = 'HttpError'
     this.status = status
   }
+}
+
+// Помилка 401: дія потребує входу в акаунт
+export class AuthRequiredError extends HttpError {
+  constructor() {
+    super(401, 'Для цієї дії потрібно увійти в акаунт.')
+    this.name = 'AuthRequiredError'
+  }
+}
+
+// Перевіряє наявність сесії і повертає токен. Використовується перед захищеними діями
+export function assertAuthenticated(): string {
+  const token = accessTokenProvider()
+  if (!token) {
+    throw new AuthRequiredError()
+  }
+  return token
 }
 
 function buildUrl(path: string): string {
@@ -46,12 +75,20 @@ async function readErrorMessage(response: Response): Promise<string> {
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, signal } = options
+  const { method = 'GET', body, signal, auth = false } = options
+
+  const headers: Record<string, string> = {}
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  if (auth) {
+    headers.Authorization = `Bearer ${assertAuthenticated()}`
+  }
 
   const response = await fetch(buildUrl(path), {
     method,
     signal,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
 
@@ -63,11 +100,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 }
 
 export const httpClient = {
-  get: <T>(path: string, signal?: AbortSignal) => request<T>(path, { signal }),
-  post: <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body }),
-  put: <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT', body }),
-  patch: <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body }),
-  delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
+  get: <T>(path: string, options?: ExtraOptions) => request<T>(path, options),
+  post: <T>(path: string, body: unknown, options?: ExtraOptions) =>
+    request<T>(path, { ...options, method: 'POST', body }),
+  put: <T>(path: string, body: unknown, options?: ExtraOptions) =>
+    request<T>(path, { ...options, method: 'PUT', body }),
+  patch: <T>(path: string, body: unknown, options?: ExtraOptions) =>
+    request<T>(path, { ...options, method: 'PATCH', body }),
+  delete: <T>(path: string, options?: ExtraOptions) =>
+    request<T>(path, { ...options, method: 'DELETE' }),
 }
 
 // Скасований запит не є помилкою завантаження: його не треба показувати користувачу
