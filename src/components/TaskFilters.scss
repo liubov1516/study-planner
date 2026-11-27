@@ -25,4 +25,12 @@
       font-weight: 600;
     }
   }
+
+  &__select {
+    margin-left: auto;
+    padding: 0.4rem 0.8rem;
+    background: $color-surface;
+    border: 1px solid $color-border;
+    border-radius: 8px;
+  }
 }
