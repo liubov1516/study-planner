@@ -9,7 +9,7 @@ export interface Task {
   category: string
 }
 
-// Дані, які користувач вводить у формі: id і completed додає застосунок
+// Дані,  які користувач вводить у формі: id і completed додає застосунок
 export type NewTask = Omit<Task, 'id' | 'completed'>
 
 export type TaskFilter = 'all' | 'completed' | 'active'

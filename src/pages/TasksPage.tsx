@@ -20,7 +20,7 @@ const FILTER_STORAGE_KEY = 'study-planner:filter'
 const SEARCH_DELAY_MS = 400
 
 function TasksPage() {
-  // Client/UI state: поточна сторінка і фільтр (фільтр запам'ятовується між сеансами)
+  // Client/ UI state: поточна сторінка і фільтр (фільтр запам'ятовується між сеансами)
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)

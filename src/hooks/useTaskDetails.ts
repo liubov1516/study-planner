@@ -15,7 +15,7 @@ function makeKey(id: number, reloadToken: number): string {
   return `${id}|${reloadToken}`
 }
 
-// Актуальні дані одного завдання (GET за id). Це локальний state компонента,
+// Актуальні дані  одного завдання (GET за id). Це локальний state компонента,
 // у глобальний Context вони не потрапляють
 export function useTaskDetails(id: number) {
   const [loaded, setLoaded] = useState<LoadedTask | null>(null)

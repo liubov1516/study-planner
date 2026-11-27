@@ -25,13 +25,15 @@ function getInitialValues(task: Task | null): NewTask {
 }
 
 interface TaskFormProps {
-  // Завдання, яке редагується (null: форма створює нове)
+  // Завдання,  яке редагується (null: форма створює нове)
   editingTask: Task | null
   // Виконує запит через repository. Повертає true, якщо операція вдалася
   onSubmit: (data: NewTask) => Promise<boolean>
   onCancel: () => void
 }
-
+//після успіху список
+// оновлюється, форма очищується, показується
+// inline-повідомлення «Завдання додано.» і Toast
 function TaskForm({ editingTask, onSubmit, onCancel }: TaskFormProps) {
   const isEditing = editingTask !== null
   const [values, setValues] = useState<NewTask>(() => getInitialValues(editingTask))

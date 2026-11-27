@@ -10,7 +10,7 @@ export const PAGE_SIZE = 10
 export type ListStatus = 'loading' | 'success' | 'error'
 
 interface LoadedList {
-  // Для яких параметрів (сторінка, пошук) отримано ці дані
+    // Для  яких параметрів (сторінка, пошук) отримано ці дані
   key: string
   tasks: Task[]
   total: number

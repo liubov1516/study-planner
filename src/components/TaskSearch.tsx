@@ -1,5 +1,5 @@
 import './TaskSearch.scss'
-
+//пошук із debounce
 interface TaskSearchProps {
   value: string
   onChange: (value: string) => void

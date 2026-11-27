@@ -1,4 +1,4 @@
-// DTO: форма даних, яку повертає DummyJSON (https://dummyjson.com/docs/todos)
+// DTO: форма даних , яку повертає DummyJSON (https://dummyjson.com/docs/todos)
 export interface ApiTodo {
   id: number
   todo: string

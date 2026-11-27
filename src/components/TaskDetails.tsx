@@ -2,7 +2,8 @@ import { useTaskDetails } from '../hooks/useTaskDetails'
 import type { Priority } from '../types/task'
 import StatusMessage from './StatusMessage'
 import './TaskDetails.scss'
-
+//показує назву, опис,
+// категорію, пріоритет, стан;
 const PRIORITY_LABELS: Record<Priority, string> = {
   low: 'Низький',
   medium: 'Середній',
