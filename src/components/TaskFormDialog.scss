@@ -1,0 +1,94 @@
+@use '../styles/variables' as *;
+
+.task-dialog {
+  width: 100%;
+  max-width: 480px;
+  padding: 0;
+  border: 0;
+  border-radius: $radius;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  color: $color-text;
+
+  &::backdrop {
+    background: rgba(31, 36, 48, 0.55);
+  }
+
+  &__form {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.5rem;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__label {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  &__input {
+    padding: 0.55rem 0.7rem;
+    background: #fff;
+    border: 1px solid $color-border;
+    border-radius: 8px;
+
+    &:focus {
+      outline: 2px solid rgba($color-primary, 0.35);
+      border-color: $color-primary;
+    }
+
+    &--invalid {
+      border-color: $color-danger;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: $color-danger;
+    font-size: 0.85rem;
+  }
+
+  &__server-error {
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    background: rgba($color-danger, 0.08);
+    border-radius: 8px;
+    color: $color-danger;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  &__button {
+    padding: 0.5rem 1.2rem;
+    background: #fff;
+    border: 1px solid $color-border;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+
+    &--primary {
+      background: $color-primary;
+      border-color: $color-primary;
+      color: #fff;
+      font-weight: 600;
+    }
+  }
+}
