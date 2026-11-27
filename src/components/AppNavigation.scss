@@ -1,0 +1,33 @@
+@use '../styles/variables' as *;
+
+.app-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  &__link {
+    padding: 0.4rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: $color-text;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      border-color: $color-border;
+    }
+
+    &--active {
+      background: $color-primary;
+      color: #fff;
+    }
+  }
+
+  &__user {
+    color: $color-text-muted;
+    font-size: 0.9rem;
+  }
+}

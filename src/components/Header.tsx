@@ -1,10 +1,17 @@
+import { Link } from 'react-router'
+import AppNavigation from './AppNavigation'
 import './Header.scss'
 
 function Header() {
   return (
     <header className="header">
-      <h1 className="header__title">Study Planner</h1>
-      <p className="header__subtitle">Простий планувальник навчальних завдань</p>
+      <div className="header__brand">
+        <Link className="header__title" to="/tasks">
+          Study Planner
+        </Link>
+        <p className="header__subtitle">Простий планувальник навчальних завдань</p>
+      </div>
+      <AppNavigation />
     </header>
   )
 }
