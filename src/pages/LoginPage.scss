@@ -1,0 +1,79 @@
+@use '../styles/variables' as *;
+
+.login-page {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  box-shadow: $shadow;
+
+  &__title {
+    margin: 0 0 1rem;
+    font-size: 1.4rem;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  &__label {
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  &__input {
+    padding: 0.55rem 0.7rem;
+    border: 1px solid $color-border;
+    border-radius: 8px;
+
+    &:focus {
+      outline: 2px solid rgba($color-primary, 0.35);
+      border-color: $color-primary;
+    }
+
+    &--invalid {
+      border-color: $color-danger;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: $color-danger;
+    font-size: 0.85rem;
+  }
+
+  &__server-error {
+    margin: 0 0 0.75rem;
+    padding: 0.6rem 0.8rem;
+    background: rgba($color-danger, 0.08);
+    border-radius: 8px;
+    color: $color-danger;
+  }
+
+  &__submit {
+    width: 100%;
+    padding: 0.6rem 1rem;
+    background: $color-primary;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+  }
+
+  &__hint {
+    margin: 1rem 0 0;
+    color: $color-text-muted;
+    font-size: 0.85rem;
+  }
+}

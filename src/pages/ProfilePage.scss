@@ -1,0 +1,49 @@
+@use '../styles/variables' as *;
+
+.profile-page {
+  padding: 1.25rem;
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  box-shadow: $shadow;
+
+  &__title {
+    margin: 0 0 1rem;
+    font-size: 1.4rem;
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+    margin: 0 0 1.25rem;
+  }
+
+  &__term {
+    color: $color-text-muted;
+    font-weight: 600;
+  }
+
+  &__value {
+    margin: 0;
+  }
+
+  &__status {
+    color: $color-success;
+    font-weight: 700;
+  }
+
+  &__logout {
+    padding: 0.5rem 1.2rem;
+    background: #fff;
+    border: 1px solid $color-danger;
+    border-radius: 8px;
+    color: $color-danger;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba($color-danger, 0.08);
+    }
+  }
+}
